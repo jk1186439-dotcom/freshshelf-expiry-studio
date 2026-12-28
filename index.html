@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鲜仓 FreshShelf · 保质期与开封管家</title>
+<meta name="description" content="免费免登录的保质期与开封管家：先吃清单、开封后期限、临期金额、浪费账本，纯本地离线。">
+<meta name="theme-color" content="#0e9f6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<header class="top glass">
+  <div class="brand"><img src="assets/icon.svg" alt="" width="38" height="38">
+    <div><h1>鲜仓 <span>FreshShelf</span></h1><p>保质期与开封管家 · 先吃临期的，别浪费</p></div>
+  </div>
+  <div class="top-actions">
+    <button id="themeBtn" class="chip-btn" type="button" aria-label="切换深浅色">深色</button>
+    <button id="sampleBtn" class="chip-btn" type="button">载入示例</button>
+  </div>
+</header>
+<main>
+  <section class="stats" id="stats" aria-label="概览"></section>
+
+  <section class="glass panel">
+    <div class="panel-head"><h2>先吃清单</h2>
+      <button id="copyEatBtn" class="chip-btn" type="button">复制清单</button></div>
+    <ol id="eatList" class="eat-list"></ol>
+    <p id="eatEmpty" class="muted">30 天内没有临期物品，库存很健康。添加物品后这里会自动按到期先后排队。</p>
+  </section>
+
+  <section class="glass panel">
+    <div class="panel-head"><h2 id="formTitle">添加物品</h2>
+      <button id="batchToggle" class="chip-btn" type="button">批量粘贴导入</button></div>
+    <form id="itemForm" novalidate>
+      <div class="grid">
+        <label>名称<input id="fName" required placeholder="如：纯牛奶" autocomplete="off"></label>
+        <label>分类<select id="fCategory"></select></label>
+        <label>位置<select id="fLocation"></select></label>
+        <label>数量<input id="fQty" type="number" min="0" step="any" value="1"></label>
+        <label>单位<input id="fUnit" value="件" maxlength="6"></label>
+        <label>单价 ¥（可选）<input id="fPrice" type="number" min="0" step="any" placeholder="0"></label>
+        <label>到期日<input id="fExpiry" type="date"></label>
+        <label>开封日（可选）<input id="fOpened" type="date"></label>
+        <label>开封后可用天数<input id="fAfter" type="number" min="0" step="1" placeholder="如 90"></label>
+        <label class="wide">备注<input id="fNote" placeholder="可选" maxlength="120"></label>
+      </div>
+      <div class="quick"><span>快速到期：</span>
+        <button type="button" data-days="3">3天后</button><button type="button" data-days="7">7天后</button>
+        <button type="button" data-days="30">30天后</button><button type="button" data-days="90">90天后</button>
+        <button type="button" id="openedToday">今天开封</button>
+      </div>
+      <p id="formError" class="error" role="alert"></p>
+      <div class="row">
+        <button class="primary" type="submit" id="submitBtn">加入鲜仓</button>
+        <button class="chip-btn hidden" type="button" id="cancelEdit">取消编辑</button>
+      </div>
+    </form>
+    <div id="batchBox" class="hidden">
+      <p class="muted">一行一件，自动识别日期/数量/位置。例：<code>牛奶 2027-01-05 2盒 冰箱</code>、<code>面霜 开封2026-12-20 90天</code>、<code>酸奶 还有5天</code></p>
+      <textarea id="batchText" rows="5" placeholder="把购物小票或清单粘贴到这里，每行一件"></textarea>
+      <div class="row"><button class="primary" type="button" id="batchImport">识别并导入</button>
+      <span id="batchResult" class="muted"></span></div>
+    </div>
+  </section>
+
+  <section class="glass panel">
+    <div class="panel-head"><h2>全部库存</h2><span id="countLabel" class="muted"></span></div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="搜索名称/备注" aria-label="搜索">
+      <select id="filterCategory" aria-label="分类筛选"></select>
+      <select id="filterLocation" aria-label="位置筛选"></select>
+      <select id="filterStatus" aria-label="状态筛选">
+        <option value="全部">全部状态</option><option value="expired">已过期</option>
+        <option value="today">今天到期</option><option value="urgent">3天内</option>
+        <option value="soon">7天内</option><option value="month">30天内</option><option value="ok">充足</option>
+      </select>
+      <select id="sortMode" aria-label="排序">
+        <option value="fefo">到期先后</option><option value="added">最近添加</option>
+        <option value="name">名称</option><option value="qty">数量</option><option value="value">总价</option>
+      </select>
+    </div>
+    <div id="itemGrid" class="item-grid"></div>
+    <p id="gridEmpty" class="muted hidden">没有符合条件的物品。</p>
+  </section>
+
+  <section class="glass panel">
+    <div class="panel-head"><h2>数据与备份</h2></div>
+    <p class="muted">所有数据只存在这台设备的浏览器里，不上传、不需要账号。换设备前先导出备份。</p>
+    <div class="row wrap">
+      <button class="chip-btn" type="button" id="exportJson">导出备份 JSON</button>
+      <button class="chip-btn" type="button" id="exportCsv">导出表格 CSV</button>
+      <label class="chip-btn file-label">导入备份<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+      <button class="chip-btn danger" type="button" id="clearAll">清空全部</button>
+    </div>
+    <h3>使用 / 浪费记录</h3>
+    <ul id="logList" class="log-list"></ul>
+    <p id="logEmpty" class="muted">点物品卡上的「用掉 1」或「已浪费」后，这里会记账，帮你看见浪费了多少钱。</p>
+  </section>
+  <footer class="muted">FreshShelf 鲜仓 · 原创开源（MIT）· 示例数据为虚构 · 到期判断以包装标注为准，药品请遵医嘱</footer>
+</main>
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
